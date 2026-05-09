@@ -5,7 +5,7 @@ from uuid import UUID, uuid4
 
 import asyncpg
 
-from src.db.models import TransactionCreate
+from db.models import TransactionCreate
 
 
 class PostingError(Exception):
@@ -13,15 +13,29 @@ class PostingError(Exception):
 
 
 class PostingEngine:
-    def __init__(self, conn: asyncpg.Connection):
+    def __init__(self, conn: asyncpg.Connection, use_redis: bool = False):
         self._conn = conn
+        self._redis = use_redis
 
     async def post(self, payload: TransactionCreate) -> dict:
+        if self._redis:
+            from db.cache import check_idempotency
+
+            if await check_idempotency(payload.idempotency_key):
+                raise PostingError(f"Duplicate idempotency_key: {payload.idempotency_key}")
+
         async with self._conn.transaction():
             await self._check_idempotency(payload.idempotency_key)
             accounts = await self._resolve_accounts(payload)
             self._validate_entries(payload, accounts)
-            return await self._persist(payload, accounts)
+            result = await self._persist(payload, accounts)
+
+        if self._redis:
+            from db.cache import mark_idempotency
+
+            await mark_idempotency(payload.idempotency_key)
+
+        return result
 
     async def _check_idempotency(self, key: str) -> None:
         row = await self._conn.fetchrow(

@@ -2,8 +2,8 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, HTTPException
 
-from src.api.deps import PoolDep
-from src.db.models import Account, AccountCreate
+from api.deps import PoolDep
+from db.models import Account, AccountCreate
 
 router = APIRouter(prefix="/accounts", tags=["accounts"])
 

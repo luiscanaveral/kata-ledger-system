@@ -8,6 +8,17 @@ tasks:
     desc: List available tasks
     cmd: task --list-all
 
+  scenario:
+    desc: Full scenario — lint, test, reset infra, seed 1000 accounts, simulate 30s transfers
+    cmds:
+      - task: lint
+      - task: fmt
+      - task: test
+      - task: reset
+      - task: feed
+      - task: simulate
+        vars: { CLI_ARGS: "--duration 30" }
+
   install:
     desc: Install dependencies
     cmds:
@@ -30,24 +41,30 @@ tasks:
 
   run:
     desc: Start the API server
-    cmd: .venv/bin/uvicorn src.api.main:app --reload --port 8000
+    cmd: .venv/bin/uvicorn api.main:app --reload --port 8000
     env:
       DATABASE_URL: postgresql://ledger:ledger@localhost:5432/ledger
       REDIS_URL: redis://localhost:6379/0
 
+  simulate:
+    desc: Run simulator — random transfer every 10s
+    cmd: .venv/bin/python -m simulator {{.CLI_ARGS}}
+    env:
+      DATABASE_URL: postgresql://ledger:ledger@localhost:5432/ledger
+
   feed:
     desc: Create 1000 sample accounts
-    cmd: .venv/bin/python -m src.feed
+    cmd: .venv/bin/python -m feed
     env:
       DATABASE_URL: postgresql://ledger:ledger@localhost:5432/ledger
 
   lint:
     desc: Lint code with ruff
-    cmd: .venv/bin/ruff check src/
+    cmd: .venv/bin/ruff check api/ db/ posting.py feed.py simulator.py settings.py
 
   fmt:
     desc: Format code with ruff
-    cmd: .venv/bin/ruff format src/
+    cmd: .venv/bin/ruff format api/ db/ posting.py feed.py simulator.py settings.py
 
   test:
     desc: Run tests

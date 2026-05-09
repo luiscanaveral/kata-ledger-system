@@ -2,9 +2,9 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException
 
-from src.api.deps import PoolDep
-from src.db.models import Transaction, TransactionCreate
-from src.posting import PostingEngine, PostingError
+from api.deps import PoolDep
+from db.models import Transaction, TransactionCreate
+from posting import PostingEngine, PostingError
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
 
@@ -12,7 +12,7 @@ router = APIRouter(prefix="/transactions", tags=["transactions"])
 @router.post("", status_code=201)
 async def create_transaction(body: TransactionCreate, pool: PoolDep):
     async with pool.acquire() as conn:
-        engine = PostingEngine(conn)
+        engine = PostingEngine(conn, use_redis=True)
         try:
             result = await engine.post(body)
         except PostingError as e:

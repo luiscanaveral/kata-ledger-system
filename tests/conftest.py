@@ -7,8 +7,8 @@ import asyncpg
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from src.api.main import app
-from src.settings import settings
+from api.main import app
+from settings import settings
 
 pytest_plugins = ("pytest_asyncio",)
 

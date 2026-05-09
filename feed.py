@@ -6,7 +6,7 @@ from uuid import uuid4
 
 import asyncpg
 
-from src.settings import settings
+from settings import settings
 
 CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "JPY", "CHF", "MXN", "BRL", "INR"]
 

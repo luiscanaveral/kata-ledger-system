@@ -64,6 +64,31 @@ async def test_idempotency(
 
 
 @pytest.mark.asyncio
+async def test_retry_three_times_rejected(
+    client: AsyncClient, account_a: dict[str, Any], account_b: dict[str, Any]
+) -> None:
+    key = "retry-key-999"
+    payload = {
+        "idempotency_key": key,
+        "entries": [
+            {"account_id": account_a["id"], "amount": "10.00", "direction": "debit"},
+            {"account_id": account_b["id"], "amount": "10.00", "direction": "credit"},
+        ],
+    }
+
+    resp = await client.post("/transactions", json=payload)
+    assert resp.status_code == 201
+
+    for i in range(3):
+        resp = await client.post("/transactions", json=payload)
+        assert resp.status_code == 422, f"retry {i + 1} should be rejected"
+        assert "duplicate" in resp.json()["detail"].lower()
+
+    balance = await client.get(f"/accounts/{account_a['id']}/balance")
+    assert balance.json()["balance"] == "10.00"
+
+
+@pytest.mark.asyncio
 async def test_unbalanced_entries_rejected(
     client: AsyncClient, account_a: dict[str, Any], account_b: dict[str, Any]
 ) -> None:
