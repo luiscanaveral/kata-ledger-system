@@ -1,0 +1,57 @@
+version: "3"
+
+vars:
+  PYTHON: python3
+
+tasks:
+  default:
+    desc: List available tasks
+    cmd: task --list-all
+
+  install:
+    desc: Install dependencies
+    cmds:
+      - "{{.PYTHON}} -m venv .venv"
+      - .venv/bin/pip install -e ".[dev]"
+
+  up:
+    desc: Start infrastructure (PostgreSQL + Redis)
+    cmd: docker compose up -d
+
+  down:
+    desc: Stop infrastructure
+    cmd: docker compose down
+
+  reset:
+    desc: Reset infrastructure (destroy data)
+    cmds:
+      - docker compose down -v
+      - docker compose up -d
+
+  run:
+    desc: Start the API server
+    cmd: .venv/bin/uvicorn src.api.main:app --reload --port 8000
+    env:
+      DATABASE_URL: postgresql://ledger:ledger@localhost:5432/ledger
+      REDIS_URL: redis://localhost:6379/0
+
+  feed:
+    desc: Create 1000 sample accounts
+    cmd: .venv/bin/python -m src.feed
+    env:
+      DATABASE_URL: postgresql://ledger:ledger@localhost:5432/ledger
+
+  lint:
+    desc: Lint code with ruff
+    cmd: .venv/bin/ruff check src/
+
+  fmt:
+    desc: Format code with ruff
+    cmd: .venv/bin/ruff format src/
+
+  test:
+    desc: Run tests
+    cmd: .venv/bin/pytest
+    env:
+      DATABASE_URL: postgresql://ledger:ledger@localhost:5432/ledger
+      REDIS_URL: redis://localhost:6379/0
